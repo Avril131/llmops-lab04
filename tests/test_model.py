@@ -35,10 +35,17 @@ def test_model_helpers_delegate_to_hugging_face(monkeypatch):
     assert load_base_model("demo")["model"] == "demo"
 
 
-def test_prepare_model_for_training_returns_peft_ready_model():
+def test_prepare_model_for_training_returns_peft_ready_model(monkeypatch):
     class FakeModel:
         is_prepared = False
 
+    from types import SimpleNamespace
+
+    monkeypatch.setitem(__import__("sys").modules, "peft", SimpleNamespace(
+        get_peft_model=lambda model, config: model,
+        LoraConfig=lambda **kwargs: SimpleNamespace(**kwargs),
+        TaskType=SimpleNamespace(CAUSAL_LM="CAUSAL_LM"),
+    ))
     result = prepare_model_for_training(FakeModel())
 
     assert result is not None
