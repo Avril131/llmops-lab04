@@ -1,45 +1,10 @@
 # LLMOps Assignment 2: ModelOps
 
-Assignment 2 builds on PromptOps from Assignment 1 by adapting a lightweight Hugging Face language model with parameter-efficient LoRA fine-tuning.
+A complete LoRA workflow using the instructor-selected sshleifer/tiny-gpt2 model.
 
-## Objective
+## Reproduce
 
-You will build the workflow:
-
-```text
-Dataset -> Prepare -> Tokenize -> Fine-Tune -> Save Model -> Evaluate -> Compare
-```
-
-The task is software issue classification using a small labeled dataset. The instructor-selected starter model is configured as `sshleifer/tiny-gpt2` in `src/config.py`. Do not replace it unless instructed.
-
-## Setup
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-make install
-```
-
-## Test-Driven Workflow
-
-Start by running the tests. The starter repository intentionally contains real failing tests because many functions contain `# TODO: STUDENT IMPLEMENT` placeholders.
-
-```bash
-make test
-```
-
-Then:
-
-1. Read each failing test.
-2. Find the associated TODO in `src/`.
-3. Ask GitHub Copilot to explain or implement the missing behavior.
-4. Implement and review the code.
-5. Run `make test` again.
-6. Run linting and the complete check.
-
-Unit tests use small fakes and mocks where possible. They should not download a model or perform a training run.
-
-## Required Commands
+Use Python 3.11 and a virtual environment, then run:
 
 ```bash
 make install
@@ -50,43 +15,33 @@ make train
 make evaluate
 ```
 
-Run `make check` before submitting. All tests and Ruff checks must pass.
+CPU training uses seed 42, the original six training examples, one epoch, learning rate 0.0002, batch size 2, maximum length 128, and LoRA rank 8 / alpha 16 / dropout 0.05 on c_attn. Base weights remain frozen. Padding is masked from the loss. Training and evaluation share a six-category classification prompt.
 
-## Assignment Tasks
+Tests use mocks. Starter fake TrainingArguments binding was fixed, and evaluation now checks exact counts using controlled predictions rather than an empty fake model.
 
-Complete the TODOs in:
+## Measured Evaluation Report
 
-- `src/config.py`: return training settings.
-- `src/data.py`: load, validate, and tokenize examples.
-- `src/model.py`: load the model and tokenizer, configure PEFT/LoRA, and prepare the model.
-- `src/train.py`: create a Trainer, run training, and save adapter artifacts.
-- `src/evaluate.py`: load the adapter, predict labels, and calculate evaluation results.
-- `tests/`: complete or improve the tests marked with TODOs as part of your engineering work.
+[Successful checks, training and evaluation](https://github.com/Avril131/llmops-lab04/actions/runs/50166628617)
 
-Use LoRA/PEFT rather than full-model fine-tuning. Keep the dataset and training settings small enough for modest hardware.
+| Model | Correct / test examples | Accuracy |
+| --- | --- | --- |
+| Base | 0 / 6 | 0% |
+| LoRA fine-tuned | 0 / 6 | 0% |
 
-## Evaluation Report
+Training completed three optimizer steps; mean training loss was 10.820514. Both models generated repeated words such as "stairs" instead of valid labels.
 
-After training and evaluation, record your results here:
+1. **Did fine-tuning improve results?** No. Accuracy remained 0%; a small loss change did not produce useful predictions.
+2. **Difficult examples:** All six held-out examples failed: performance, authentication, database, networking, deployment and configuration. The failure was broader than a single ambiguous example.
+3. **Training-data effect:** One example per class and only three optimizer updates give too little supervision for this tiny general causal model to learn classification and the requested output format.
+4. **Dataset changes:** Add varied, balanced examples per class, paraphrases and ambiguous cases. Define consistent labels, remove duplicates, and maintain separate train, validation and test sets. Tune settings using validation data.
+5. **Limitations:** Extremely small model and datasets, one seed and epoch, and unconstrained generation. Invalid non-label output is counted as incorrect. This demonstrates a reproducible ModelOps pipeline, not a useful incident classifier. The instructor-selected model was retained.
 
-```text
-Base Model
-Accuracy: XX%
+## Saved artifacts
 
-Fine-Tuned Model
-Accuracy: XX%
-```
+Training saves adapter and tokenizer to artifacts/model; evaluation saves aggregate scores and per-example predictions to artifacts/evaluation.json.
 
-Answer briefly:
+[Download actual model-and-evaluation outputs](https://github.com/Avril131/llmops-lab04/actions/runs/50166628617/artifacts/17169390394). Actions artifacts have a retention period; download them for long-term use. Each push runs Ruff, all 11 unit tests, real training, evaluation and artifact upload.
 
-1. Did fine-tuning improve the results?
-2. Which examples were difficult?
-3. What effect did the training data have?
-4. What would you change in the dataset?
-5. What are the limitations of this experiment?
+## AI assistance
 
-The goal is to understand the ModelOps workflow, not to achieve a particular accuracy target.
-
-## Copilot Policy
-
-GitHub Copilot may help explain Hugging Face, datasets, PEFT/LoRA, Trainer, test failures, and Ruff errors. You remain responsible for reviewing, understanding, and validating the generated code.
+ChatGPT/Codex assisted with implementation and debugging. Code was reviewed against the tests and validated by the real training and evaluation workflow.
