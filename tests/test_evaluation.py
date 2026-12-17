@@ -18,10 +18,14 @@ def test_predict_returns_a_label():
     assert result == "database"
 
 
-def test_evaluation_result_contains_counts_and_accuracy():
+def test_evaluation_result_contains_counts_and_accuracy(monkeypatch):
     class FakeModel:
         pass
 
+    monkeypatch.setattr(
+        "src.evaluate.predict",
+        lambda model, tokenizer, text: {"one": "database", "two": "database"}[text],
+    )
     result = evaluate_model(
         FakeModel(),
         object(),
@@ -32,5 +36,5 @@ def test_evaluation_result_contains_counts_and_accuracy():
     )
 
     assert result["total_examples"] == 2
-    assert 0 <= result["correct_predictions"] <= 2
-    assert 0 <= result["accuracy"] <= 1
+    assert result["correct_predictions"] == 1
+    assert result["accuracy"] == 0.5
