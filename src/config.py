@@ -11,5 +11,9 @@ MAX_LENGTH = 128
 
 def get_training_config():
     """Return the training settings used by the assignment."""
-    # TODO: STUDENT IMPLEMENT
-    pass
+    return {
+        "model_name": MODEL_NAME, "train_path": TRAIN_PATH,
+        "test_path": TEST_PATH, "output_dir": OUTPUT_DIR,
+        "num_epochs": NUM_EPOCHS, "learning_rate": LEARNING_RATE,
+        "max_length": MAX_LENGTH,
+    }
